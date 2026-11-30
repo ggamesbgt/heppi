@@ -9,6 +9,7 @@
 .preferences{display:grid;gap:9px;margin-bottom:4px}.preferences input[type=date]{font:inherit;max-width:100%;padding:7px 9px;border:1px solid #b3c5ac;border-radius:8px;background:#fff;color:#22372c}.fine[hidden]{display:none}.card-message{margin-top:4px;border:1px solid #dbdfd2;border-radius:12px;padding:12px}.card-message h2{font-size:16px}.card-message strong{display:block;margin:5px 0;color:#315a40;font-size:22px}.card-message button{margin-top:8px}
 .traits{margin:8px 0}.traits dt{font-weight:750;font-size:14px}.traits dd{margin:0 0 9px;color:#35483a;font-size:14px}
 .gender-tile{grid-column:1/-1}
+#weton-result{margin-top:12px;padding-top:10px;border-top:1px solid #dbdfd2}
 </style>
 <main>
 <a href="./">← Heppi</a>
@@ -29,14 +30,16 @@
 <div class="row"><div class="tile"><span>Usia dari tanggal lahir</span><strong id="birth-age">—</strong></div><div class="tile"><span>Perkiraan usia kamera</span><strong id="age">—</strong></div><div class="tile gender-tile"><span>Deteksi gender</span><strong id="gender">—</strong></div></div>
 <div class="card-message" aria-labelledby="horoscope-title">
 <h2 id="horoscope-title">Horoskop &amp; karakter</h2>
-<p class="fine" id="horoscope-hint">Masukkan tanggal lahir untuk melihat zodiak dan bacaan karaktermu.</p>
+<p class="fine" id="horoscope-hint">Masukkan tanggal lahir untuk melihat zodiak dan wetonmu.</p>
 <div id="horoscope" hidden>
 <strong id="zodiac"></strong>
-<dl class="traits"><dt>Ciri positif</dt><dd id="traits"></dd><dt>Kekuatan</dt><dd id="strength"></dd><dt>Bahan refleksi</dt><dd id="reflection"></dd></dl>
+<dl class="traits"><dt>Ciri positif</dt><dd id="traits"></dd><dt>Kekuatan</dt><dd id="strength"></dd></dl>
 </div>
-<p class="fine">Bacaan zodiak Barat berdasarkan tanggal lahir. Untuk hiburan dan refleksi pribadi.</p>
+<div id="weton-result" hidden>
+<h2>Weton</h2><strong id="weton"></strong><p id="weton-traits"></p>
 </div>
-<div class="card-message"><h2>Kartu apresiasi</h2><strong id="personality"></strong><p id="affirmation"></p><button id="next-card" type="button">Ganti kartu</button><p class="fine">Pesan positif untuk hiburan, dipilih tanpa analisis kepribadian.</p></div>
+</div>
+<div class="card-message"><h2>Kartu apresiasi</h2><strong id="personality"></strong><p id="affirmation"></p><p class="fine">Pesan positif untuk hiburan, dipilih tanpa analisis kepribadian.</p></div>
 </section>
 </div>
 <p class="fine">Video dan tanggal lahir diproses di browser. Aplikasi tidak mengunggah atau menyimpan video, cuplikan, maupun tanggal lahir. Internet diperlukan untuk memuat model.</p>
@@ -71,111 +74,114 @@ const signs=[
     "Aquarius",
     "Udara",
     "Inovatif, terbuka, dan mandiri",
-    "Kamu bisa memakai ide baru untuk mengajak orang melihat masalah dari sudut berbeda.",
-    "Ide apa yang ingin kamu uji hari ini?"
+    "Kamu bisa memakai ide baru untuk mengajak orang melihat masalah dari sudut berbeda."
   ],
   [
     219,
     "Pisces",
     "Air",
     "Imajinatif, hangat, dan peka",
-    "Kepekaan dan imajinasi bisa membantumu memahami orang lain sekaligus menemukan cara baru untuk berkarya.",
-    "Apa yang ingin kamu beri ruang dalam harimu?"
+    "Kepekaan dan imajinasi bisa membantumu memahami orang lain sekaligus menemukan cara baru untuk berkarya."
   ],
   [
     321,
     "Aries",
     "Api",
     "Berani, antusias, dan penuh inisiatif",
-    "Semangat memulai bisa membantu menggerakkan rencana yang selama ini tertunda.",
-    "Langkah kecil apa yang bisa kamu mulai hari ini?"
+    "Semangat memulai bisa membantu menggerakkan rencana yang selama ini tertunda."
   ],
   [
     420,
     "Taurus",
     "Tanah",
     "Tekun, sabar, dan konsisten",
-    "Konsistensi membantu ide yang baik bertahan menjadi kebiasaan.",
-    "Kebiasaan baik apa yang ingin kamu pertahankan?"
+    "Konsistensi membantu ide yang baik bertahan menjadi kebiasaan."
   ],
   [
     521,
     "Gemini",
     "Udara",
     "Ingin tahu, luwes, dan komunikatif",
-    "Rasa ingin tahu membuka percakapan dan membantu menjembatani sudut pandang yang berbeda.",
-    "Siapa yang ingin kamu ajak bertukar ide?"
+    "Rasa ingin tahu membuka percakapan dan membantu menjembatani sudut pandang yang berbeda."
   ],
   [
     622,
     "Cancer",
     "Air",
     "Peduli, hangat, dan penuh perhatian",
-    "Perhatian kecil bisa membuat orang di sekitarmu merasa didengar.",
-    "Siapa yang bisa kamu tanyakan kabarnya hari ini?"
+    "Perhatian kecil bisa membuat orang di sekitarmu merasa didengar."
   ],
   [
     723,
     "Leo",
     "Api",
     "Percaya diri, hangat, dan ekspresif",
-    "Energi yang terbuka bisa menyemangati orang lain untuk ikut tampil dan berkarya.",
-    "Bagaimana kamu bisa menyemangati seseorang hari ini?"
+    "Energi yang terbuka bisa menyemangati orang lain untuk ikut tampil dan berkarya."
   ],
   [
     823,
     "Virgo",
     "Tanah",
     "Teliti, praktis, dan dapat diandalkan",
-    "Perhatian pada detail membantu mengubah ide besar menjadi langkah yang bisa dijalankan.",
-    "Satu hal kecil apa yang bisa kamu rapikan hari ini?"
+    "Perhatian pada detail membantu mengubah ide besar menjadi langkah yang bisa dijalankan."
   ],
   [
     923,
     "Libra",
     "Udara",
     "Ramah, adil, dan diplomatis",
-    "Mendengar lebih dari satu sisi membantu percakapan menemukan titik temu.",
-    "Sudut pandang siapa yang ingin kamu dengarkan lebih dulu?"
+    "Mendengar lebih dari satu sisi membantu percakapan menemukan titik temu."
   ],
   [
     1024,
     "Scorpio",
     "Air",
     "Fokus, tekun, dan tangguh",
-    "Keteguhan hati bisa membantumu menyelesaikan hal yang membutuhkan kesabaran.",
-    "Apa yang layak mendapat fokusmu hari ini?"
+    "Keteguhan hati bisa membantumu menyelesaikan hal yang membutuhkan kesabaran."
   ],
   [
     1122,
     "Sagittarius",
     "Api",
     "Optimistis, terbuka, dan suka belajar",
-    "Semangat menjelajah membantu kamu menemukan cara baru saat menemui kebuntuan.",
-    "Hal baru apa yang ingin kamu pelajari minggu ini?"
+    "Semangat menjelajah membantu kamu menemukan cara baru saat menemui kebuntuan."
   ],
   [
     1222,
     "Capricorn",
     "Tanah",
     "Disiplin, realistis, dan bertanggung jawab",
-    "Rencana yang jelas dan langkah konsisten membantu tujuan besar terasa lebih dekat.",
-    "Tujuan mana yang bisa kamu pecah menjadi langkah kecil?"
+    "Rencana yang jelas dan langkah konsisten membantu tujuan besar terasa lebih dekat."
   ]
 ];
 function zodiacFor(birth){
   const [,month,day]=birth.split('-').map(Number);
   return signs.findLast(([start])=>month*100+day>=start)??signs.at(-1);
 }
+const weekdays=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const pasaran=['Legi','Pahing','Pon','Wage','Kliwon'];
+const dayQualities=['optimistis','hangat','berani','komunikatif','tekun','ramah','tangguh'];
+const marketQualities=['tulus','penuh semangat','dapat diandalkan','tenang','penuh perhatian'];
+function wetonFor(birth){
+  const [year,month,day]=birth.split('-').map(Number);
+  const date=new Date(Date.UTC(year,month-1,day));
+  const weekday=date.getUTCDay();
+  const elapsed=Math.round((date.getTime()-Date.UTC(1945,7,17))/86400000);
+  const market=(elapsed%5+5)%5;
+  return {label:weekdays[weekday]+' '+pasaran[market],traits:dayQualities[weekday]+' dan '+marketQualities[market]};
+}
 function renderHoroscope(validBirth){
   el('horoscope').hidden=!validBirth;
+  el('weton-result').hidden=!validBirth;
   el('horoscope-hint').hidden=Boolean(validBirth);
   if(!validBirth)return;
-  const [,sign,element,traits,strength,reflection]=zodiacFor(validBirth);
+  const [,sign,element,traits,strength]=zodiacFor(validBirth);
   el('zodiac').textContent=sign+' · Elemen '+element;
   el('traits').textContent=traits;
   el('strength').textContent=strength;
-  el('reflection').textContent=reflection;
+  const weton=wetonFor(validBirth);
+  el('weton').textContent=weton.label;
+  el('weton-traits').textContent='Karakter positif: '+weton.traits+'.';
 }
 function cameraBonus({age,smile,gender,confidence}){
   if(gender==='female'&&confidence>=.75){
@@ -287,12 +293,11 @@ const cards=[
   ['Pembawa Ketenangan','Tarik napas dan beri dirimu ruang untuk menikmati hari.'],
   ['Penyebar Kebaikan','Kebaikan sederhana sering menjadi bagian terbaik dari hari seseorang.']
 ];
-let cardIndex=Math.floor(Math.random()*cards.length);
+const cardIndex=Math.floor(Math.random()*cards.length);
 function showCard(){
   const [title,message]=cards[cardIndex];
   el('personality').textContent=title;el('affirmation').textContent=message;
 }
-el('next-card').onclick=()=>{cardIndex=(cardIndex+1)%cards.length;showCard();};
 const today=new Date();
 el('birth').max=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
 el('birth').oninput=()=>{renderAge();renderHoroscope(ageFromBirth(el('birth').value)===null?'':el('birth').value);};
