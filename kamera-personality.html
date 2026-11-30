@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec">
+<title>Kamera Personality · Heppi</title>
+<style>
+:root{color-scheme:light;--green:#2b513c;--muted:#535b51;--line:#d9dcd1}*{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#242b25;font:16px/1.5 system-ui,sans-serif}main{max-width:1070px;margin:auto;padding:clamp(14px,4vw,38px)}a{color:var(--green);font-weight:700}h1,h2,p{margin:0}h1{font:500 clamp(42px,8vw,79px)/.98 Georgia,serif;letter-spacing:-.075em;margin:9px 0}header p,.fine,.status{color:var(--muted)}header{margin-bottom:17px}.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(245px,1fr);gap:12px;align-items:start}.panel{background:#fcfaf3;border:1px solid var(--line);border-radius:18px;padding:13px}.preview{position:relative;aspect-ratio:4/3;max-height:60svh;overflow:hidden;border-radius:12px;background:#22372c}.preview video,.preview canvas,.placeholder{position:absolute;inset:0;width:100%;height:100%}.preview video,.preview canvas{object-fit:contain}.preview video{transform:scaleX(-1)}.placeholder{display:grid;place-items:center;color:#e8f0db;text-align:center;padding:12px}.placeholder[hidden],[hidden]{display:none}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}button{font:650 14px system-ui;color:var(--green);background:#ecf1e6;border:1px solid #b3c5ac;border-radius:9px;padding:8px 10px;cursor:pointer}#start{background:var(--green);color:white}button:focus-visible,a:focus-visible{outline:2px solid #4a7c59;outline-offset:3px}button:disabled{opacity:.48;cursor:default}.status,.fine{font-size:14px;margin-top:8px}.results{display:grid;gap:8px}.hero-age{background:#e2ebd8;border-radius:12px;padding:13px}.hero-age strong{display:block;color:#244831;font-size:clamp(42px,9vw,68px);font-weight:800;line-height:1;letter-spacing:-.06em}.smile-age-label{font-weight:750}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{padding:10px 8px;border:1px solid #dbdfd2;border-radius:10px}.tile span{display:block;font-size:13px;color:var(--muted)}.tile strong{font-size:17px}.mood{font-weight:700;color:#315a40}@media(max-width:680px){.grid{grid-template-columns:1fr}.preview{max-height:45svh}}
+.hero-age strong.expression{font-size:clamp(24px,5vw,38px);letter-spacing:-.04em;margin-top:8px}.reflection{margin-top:16px}.reflection h2{font-size:23px}.reflection form{margin-top:12px}.reflection label{display:grid;gap:5px;font-weight:650;flex:1}.reflection select{font:inherit;background:#ecf1e6;border:1px solid #b3c5ac;border-radius:8px;padding:8px;color:#22372c;max-width:100%}#questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:13px;margin-bottom:14px}#summary{margin-top:15px;padding:12px;background:#e2ebd8;border-radius:12px}#summary ul{margin:7px 0;padding-left:20px}
+</style>
+<main>
+<a href="./">← Heppi</a>
+<header><h1>Kamera Personality</h1><p>Lihat ekspresi yang terbaca kamera, lalu kenali kecenderunganmu lewat refleksi singkat.</p></header>
+<div class="grid">
+<section class="panel" aria-label="Kamera">
+<div class="preview" id="preview"><video id="video" autoplay muted playsinline></video><canvas id="photo" hidden aria-label="Cuplikan kamera"></canvas><p id="placeholder" class="placeholder">Kamera belum aktif</p></div>
+<div class="actions"><button id="start">Aktifkan kamera</button><button id="capture" disabled>Ambil cuplikan</button><button id="stop" disabled>Matikan kamera</button></div>
+<p id="status" class="status" role="status">Izinkan akses kamera untuk mulai.</p>
+</section>
+<section class="panel results" aria-label="Ekspresi kamera">
+<div class="hero-age"><h2>Ekspresi saat ini</h2><strong class="expression" id="expression">—</strong></div>
+<p class="fine">Kamera membaca tanda senyum pada wajah. Ekspresi sesaat tidak menentukan kepribadian atau perasaan seseorang.</p>
+</section>
+</div>
+<p class="fine">Pemrosesan berlangsung di browser. Aplikasi tidak mengunggah video atau menyimpan cuplikan. Internet diperlukan untuk memuat model.</p>
+<section class="panel reflection" aria-labelledby="reflection-title">
+<h2 id="reflection-title">Refleksi kepribadian</h2>
+<p class="fine">Jawab berdasarkan kebiasaanmu sehari-hari. Kamera opsional. Ini refleksi singkat, bukan tes psikologi baku.</p>
+<form id="quiz"><div id="questions"></div><button type="submit">Lihat refleksi</button></form>
+<div id="summary" role="status" hidden></div>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const video=el('video'),photo=el('photo');
+const weights='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+const scriptURL='https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+let stream,modelPromise,latest,state='idle',run=0,timer=0;
+function status(message){if(el('status').textContent!==message)el('status').textContent=message;}
+function controls(){
+  el('start').disabled=state==='loading'||state==='live';
+  el('start').textContent=state==='captured'?'Coba lagi':'Aktifkan kamera';
+  el('stop').disabled=state==='idle';
+  el('capture').disabled=state!=='live'||!latest;
+  el('placeholder').hidden=state==='live'||state==='captured';
+  photo.hidden=state!=='captured';
+}
+function display(result){
+  latest=result;controls();
+  el('expression').textContent=result?.expression??'—';
+}
+function release(){
+  clearTimeout(timer);run++;
+  stream?.getTracks().forEach(track=>track.stop());
+  stream=null;video.srcObject=null;
+}
+function stop(message='Kamera dimatikan.'){
+  release();state='idle';display(null);status(message);
+  photo.width=1;photo.height=1;
+}
+function loadModels(){
+  modelPromise??=(async()=>{
+    if(!window.faceapi)await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src=scriptURL;
+      script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Model script'));};
+      document.head.append(script);
+    });
+    const api=window.faceapi;
+    await Promise.all([api.nets.tinyFaceDetector,api.nets.faceLandmark68TinyNet,api.nets.faceExpressionNet].map(net=>net.loadFromUri(weights)));
+    return api;
+  })().catch(error=>{modelPromise=null;throw error;});
+  return modelPromise;
+}
+async function detect(api,token){
+  try{
+    const face=await api.detectSingleFace(video,new api.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.55}))
+      .withFaceLandmarks(true).withFaceExpressions();
+    if(token!==run)return;
+    if(!face){
+      display(null);status('Posisikan satu wajah dengan jelas di depan kamera.');
+    }else{
+      const smile=face.expressions.happy??0;
+      display({expression:smile>=.67?'Senyum terdeteksi':'Senyum belum terdeteksi'});
+      status('Wajah terbaca. Ambil cuplikan untuk melihat hasil tanpa kamera aktif.');
+    }
+    timer=setTimeout(()=>detect(api,token),160);
+  }catch{if(token===run)stop('Deteksi terhenti. Coba aktifkan ulang kamera.');}
+}
+async function start(){
+  if(state==='live'||state==='loading')return;
+  if(!navigator.mediaDevices?.getUserMedia){status('Buka Heppi lewat HTTPS atau localhost untuk memakai kamera.');return;}
+  state='loading';display(null);
+  photo.width=1;photo.height=1;
+  const token=++run;status('Menunggu izin kamera…');
+  let loadingModels=false;
+  try{
+    const requested=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}}});
+    if(token!==run){requested.getTracks().forEach(track=>track.stop());return;}
+    stream=requested;
+    for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(token===run)stop('Kamera terputus.');});
+    video.srcObject=stream;await video.play();
+    if(token!==run)return;
+    loadingModels=true;status('Memuat model wajah…');
+    const api=await loadModels();
+    if(token!==run)return;
+    el('preview').style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
+    state='live';controls();status('Kamera aktif. Hadapkan wajah ke kamera.');
+    void detect(api,token);
+  }catch(error){
+    if(token!==run)return;
+    stop(loadingModels?'Model gagal dimuat. Periksa internet lalu coba lagi.':
+      error.name==='NotAllowedError'?'Izin kamera belum diberikan. Izinkan dari pengaturan browser.':'Kamera tidak dapat dibuka.');
+  }
+}
+function capture(){
+  if(state!=='live'||!latest||!video.videoWidth)return;
+  photo.width=video.videoWidth;photo.height=video.videoHeight;
+  const ctx=photo.getContext('2d');
+  if(!ctx){status('Cuplikan tidak bisa ditampilkan di browser ini.');return;}
+  ctx.translate(photo.width,0);ctx.scale(-1,1);ctx.drawImage(video,0,0,photo.width,photo.height);
+  release();state='captured';controls();status('Cuplikan tampil di halaman ini. Kamera dimatikan.');
+}
+el('start').onclick=start;el('capture').onclick=capture;el('stop').onclick=()=>stop();
+window.addEventListener('pagehide',()=>stop());
+const prompts=[
+  ['Keterbukaan','Saya senang mencoba cara atau ide baru.'],
+  ['Keteraturan','Saya menyiapkan rencana sebelum mulai bekerja.'],
+  ['Sosial','Saya menikmati memulai percakapan dengan orang lain.'],
+  ['Kerja sama','Saya mendengarkan sudut pandang orang lain saat berbeda pendapat.'],
+  ['Ketenangan','Saya biasanya bisa tetap tenang saat rencana berubah.']
+];
+const responses=['Sangat tidak sesuai','Tidak sesuai','Netral','Sesuai','Sangat sesuai'];
+function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
+const fields=prompts.map(([name,question])=>{
+  const label=node('label',question), select=node('select');
+  select.name=name;select.required=true;
+  const placeholder=node('option','Pilih jawaban');placeholder.value='';placeholder.disabled=true;placeholder.selected=true;
+  select.append(placeholder);
+  responses.forEach((response,i)=>{const option=node('option',response);option.value=String(i);select.append(option);});
+  label.append(select);el('questions').append(label);return select;
+});
+el('quiz').addEventListener('input',()=>{el('summary').hidden=true;});
+el('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(fields.some(field=>field.value===''))return;
+  const list=node('ul');
+  prompts.forEach(([name],i)=>list.append(node('li',name+' · '+responses[Number(fields[i].value)])));
+  const summary=el('summary');
+  summary.replaceChildren(node('h2','Ringkasan jawabanmu'),list);
+  summary.hidden=false;
+});
+controls();
+</script>
+</html>
