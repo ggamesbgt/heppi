@@ -9,6 +9,7 @@
 :root{color-scheme:light;--ink:#26332a;--green:#2b513c;--muted:#526057;--line:#d7ded1}
 *{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{width:min(1080px,calc(100% - 28px));margin:auto;padding:clamp(14px,4vw,38px) 0}a{color:var(--green);font-weight:700}h1,h2,p{margin:0}h1{font:500 clamp(40px,8vw,79px)/1 Georgia,serif;letter-spacing:-.075em;margin:9px 0}h2{font-size:18px}header{margin-bottom:16px}header p,.fine{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(255px,1fr);gap:13px;align-items:start}.panel{background:#fcfaf3;border:1px solid var(--line);border-radius:18px;padding:14px}.preview{aspect-ratio:4/3;max-height:65svh;position:relative;background:#253b30;border-radius:12px;overflow:hidden}.preview canvas,.preview video,.placeholder{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.placeholder{display:grid;place-items:center;text-align:center;color:#e5efdf;padding:10px}[hidden]{display:none!important}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}button,.file,select{font:650 14px system-ui;color:var(--green);background:#ecf1e6;border:1px solid #aebfac;border-radius:9px;padding:8px 10px;cursor:pointer}button.primary{background:var(--green);color:white}button:disabled,select:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,.file:focus-within{outline:2px solid #4a7c59;outline-offset:3px}.file input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.field{display:grid;gap:4px;margin-top:10px}.field label{font-weight:650;font-size:14px}.field input[type=range]{width:100%;accent-color:var(--green)}.field select{width:100%}details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;font-weight:650}.fine{font-size:14px;margin-top:7px}@media(max-width:690px){.layout{grid-template-columns:1fr}.preview{max-height:48svh}}
 .fit-tools{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.preview canvas{touch-action:none;cursor:grab}.preview canvas.dragging{cursor:grabbing}.preview canvas:focus-visible{outline:2px solid #d0e5cc;outline-offset:-3px}
+.camera-guide{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1}.face-oval{height:var(--oval-height,70%);aspect-ratio:0.72;border:2px solid #effbe0;border-radius:50%;position:relative;box-shadow:0 0 0 999px #14282255,0 0 8px #13261d77}.eye-guide{position:absolute;left:11%;right:11%;top:45%;border-top:1px dashed #effbe0;filter:drop-shadow(0 1px 2px #10251d)}.eye-guide::before,.eye-guide::after{content:"";position:absolute;top:-4px;width:7px;height:7px;border-radius:50%;background:#effbe0}.eye-guide::before{left:0}.eye-guide::after{right:0}
 </style>
 </head>
 <body>
@@ -17,7 +18,7 @@
 <header><h1>Kamera Rambut</h1><p>Coba model rambut pada foto wajahmu.</p></header>
 <div class="layout">
 <section class="panel" aria-label="Foto dan pratinjau">
-<div class="preview"><video id="video" muted playsinline hidden></video><canvas id="canvas" tabindex="0" aria-label="Hasil pratinjau gaya rambut. Seret rambut atau gunakan tombol panah untuk menggesernya." hidden></canvas><p class="placeholder" id="placeholder">Aktifkan kamera atau pilih foto wajah dari depan.</p></div>
+<div class="preview" id="preview"><video id="video" muted playsinline hidden></video><div class="camera-guide" id="camera-guide" aria-hidden="true" hidden><div class="face-oval"><span class="eye-guide"></span></div></div><canvas id="canvas" tabindex="0" aria-label="Hasil pratinjau gaya rambut. Seret rambut atau gunakan tombol panah untuk menggesernya." hidden></canvas><p class="placeholder" id="placeholder">Aktifkan kamera atau pilih foto wajah dari depan.</p></div>
 <div class="actions"><button class="primary" id="start">Aktifkan kamera</button><button id="capture" disabled>Ambil foto</button><button id="stop" disabled>Matikan kamera</button><label class="file">Pilih foto<input id="file" type="file" accept="image/*" aria-label="Pilih foto"></label></div>
 <p class="fine" id="status" role="status">Gunakan foto yang menampilkan seluruh kepala.</p>
 </section>
@@ -114,7 +115,8 @@ function refresh(){
   get('save').disabled=!anchor||live||!activeTexture;
   get('before').textContent=original?'Lihat hasil':'Lihat foto asli';
   get('before').setAttribute('aria-pressed',String(original));
-  video.hidden=!live;canvas.hidden=live||!anchor;
+  video.hidden=!live;get('camera-guide').hidden=!live;canvas.hidden=live||!anchor;
+  if(live)sizeGuide();
   get('placeholder').hidden=live||Boolean(anchor);
 }
 function render(forceStyled=false){
@@ -205,6 +207,18 @@ function stopCamera(){
   cameraVersion++;loading=live=false;
   stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;refresh();
 }
+function guideHeight(width,height,videoWidth,videoHeight){
+  const fit=Math.min(width/videoWidth,height/videoHeight);
+  return Math.min(videoHeight*fit*.76,videoWidth*fit*.65/.72);
+}
+function sizeGuide(){
+  if(!live||!video.videoWidth||!video.videoHeight)return;
+  const {width,height}=get('preview').getBoundingClientRect();
+  if(width>0&&height>0)get('camera-guide').style.setProperty('--oval-height',
+    guideHeight(width,height,video.videoWidth,video.videoHeight)+'px');
+}
+window.addEventListener('resize',sizeGuide);
+video.addEventListener('resize',sizeGuide);
 async function startCamera(){
   if(live||loading)return;
   if(!navigator.mediaDevices?.getUserMedia){status('Kamera memerlukan HTTPS atau localhost. Kamu bisa memilih foto.');return;}
@@ -216,7 +230,7 @@ async function startCamera(){
     for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(token===cameraVersion){stopCamera();status('Kamera terputus.');}});
     await video.play();
     if(token!==cameraVersion)return;
-    loading=false;live=true;refresh();status('Arahkan wajah ke depan dan pastikan seluruh kepala terlihat.');
+    loading=false;live=true;refresh();status('Hadapkan wajah ke depan. Isi oval dari puncak kepala sampai dagu, dan sejajarkan mata dengan garis putus-putus.');
   }catch(error){
     if(token!==cameraVersion)return;
     stopCamera();status(error.name==='NotAllowedError'?'Izin kamera belum diberikan. Kamu bisa memilih foto.':'Kamera tidak dapat dibuka.');
