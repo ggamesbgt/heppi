@@ -6,29 +6,31 @@
 <title>Kamera Personality · Heppi</title>
 <style>
 :root{color-scheme:light;--green:#2b513c;--muted:#535b51;--line:#d9dcd1}*{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#242b25;font:16px/1.5 system-ui,sans-serif}main{max-width:1070px;margin:auto;padding:clamp(14px,4vw,38px)}a{color:var(--green);font-weight:700}h1,h2,p{margin:0}h1{font:500 clamp(42px,8vw,79px)/.98 Georgia,serif;letter-spacing:-.075em;margin:9px 0}header p,.fine,.status{color:var(--muted)}header{margin-bottom:17px}.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(245px,1fr);gap:12px;align-items:start}.panel{background:#fcfaf3;border:1px solid var(--line);border-radius:18px;padding:13px}.preview{position:relative;aspect-ratio:4/3;max-height:60svh;overflow:hidden;border-radius:12px;background:#22372c}.preview video,.preview canvas,.placeholder{position:absolute;inset:0;width:100%;height:100%}.preview video,.preview canvas{object-fit:contain}.preview video{transform:scaleX(-1)}.placeholder{display:grid;place-items:center;color:#e8f0db;text-align:center;padding:12px}.placeholder[hidden],[hidden]{display:none}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}button{font:650 14px system-ui;color:var(--green);background:#ecf1e6;border:1px solid #b3c5ac;border-radius:9px;padding:8px 10px;cursor:pointer}#start{background:var(--green);color:white}button:focus-visible,a:focus-visible{outline:2px solid #4a7c59;outline-offset:3px}button:disabled{opacity:.48;cursor:default}.status,.fine{font-size:14px;margin-top:8px}.results{display:grid;gap:8px}.hero-age{background:#e2ebd8;border-radius:12px;padding:13px}.hero-age strong{display:block;color:#244831;font-size:clamp(42px,9vw,68px);font-weight:800;line-height:1;letter-spacing:-.06em}.smile-age-label{font-weight:750}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{padding:10px 8px;border:1px solid #dbdfd2;border-radius:10px}.tile span{display:block;font-size:13px;color:var(--muted)}.tile strong{font-size:17px}.mood{font-weight:700;color:#315a40}@media(max-width:680px){.grid{grid-template-columns:1fr}.preview{max-height:45svh}}
-.hero-age strong.expression{font-size:clamp(24px,5vw,38px);letter-spacing:-.04em;margin-top:8px}.reflection{margin-top:16px}.reflection h2{font-size:23px}.reflection form{margin-top:12px}.reflection label{display:grid;gap:5px;font-weight:650;flex:1}.reflection select{font:inherit;background:#ecf1e6;border:1px solid #b3c5ac;border-radius:8px;padding:8px;color:#22372c;max-width:100%}#questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:13px;margin-bottom:14px}#summary{margin-top:15px;padding:12px;background:#e2ebd8;border-radius:12px}#summary ul{margin:7px 0;padding-left:20px}
+.preferences{display:grid;gap:9px;margin-bottom:4px}.preferences input[type=date]{font:inherit;max-width:100%;padding:7px 9px;border:1px solid #b3c5ac;border-radius:8px;background:#fff;color:#22372c}.bonus-option{display:flex;align-items:center;gap:8px;font-size:14px}.fine[hidden]{display:none}.card-message{margin-top:4px;border:1px solid #dbdfd2;border-radius:12px;padding:12px}.card-message h2{font-size:16px}.card-message strong{display:block;margin:5px 0;color:#315a40;font-size:22px}.card-message button{margin-top:8px}
 </style>
 <main>
 <a href="./">← Heppi</a>
-<header><h1>Kamera Personality</h1><p>Lihat ekspresi yang terbaca kamera, lalu kenali kecenderunganmu lewat refleksi singkat.</p></header>
+<header><h1>Kamera Personality</h1><p>Bandingkan usia dari tanggal lahir dengan perkiraan kamera, lalu ambil kartu apresiasimu.</p></header>
 <div class="grid">
 <section class="panel" aria-label="Kamera">
 <div class="preview" id="preview"><video id="video" autoplay muted playsinline></video><canvas id="photo" hidden aria-label="Cuplikan kamera"></canvas><p id="placeholder" class="placeholder">Kamera belum aktif</p></div>
 <div class="actions"><button id="start">Aktifkan kamera</button><button id="capture" disabled>Ambil cuplikan</button><button id="stop" disabled>Matikan kamera</button></div>
 <p id="status" class="status" role="status">Izinkan akses kamera untuk mulai.</p>
 </section>
-<section class="panel results" aria-label="Ekspresi kamera">
-<div class="hero-age"><h2>Ekspresi saat ini</h2><strong class="expression" id="expression">—</strong></div>
-<p class="fine">Kamera membaca tanda senyum pada wajah. Ekspresi sesaat tidak menentukan kepribadian atau perasaan seseorang.</p>
+<section class="panel results" aria-label="Hasil dan kartu apresiasi">
+<div class="preferences">
+<label for="birth">Tanggal lahir <span class="fine">(opsional)</span></label>
+<input id="birth" type="date" min="1900-01-01">
+<p class="fine" id="birth-message" role="status" hidden></p>
+<label class="bonus-option"><input id="bonus" type="checkbox"> Saya wanita, aktifkan bonus usia</label>
+</div>
+<div class="hero-age"><span class="smile-age-label">Usia Heppi</span><strong id="play-age">—</strong><p id="mood" class="mood">Senyum untuk bonus usia.</p></div>
+<div class="row"><div class="tile"><span>Usia dari tanggal lahir</span><strong id="birth-age">—</strong></div><div class="tile"><span>Perkiraan usia kamera</span><strong id="age">—</strong></div></div>
+<p class="fine">Usia Heppi adalah angka permainan dari perkiraan kamera. Bonus senyum dan bonus wanita bisa digabung.</p>
+<div class="card-message"><h2>Kartu apresiasi</h2><strong id="personality"></strong><p id="affirmation"></p><button id="next-card" type="button">Ganti kartu</button><p class="fine">Pesan positif untuk hiburan, dipilih tanpa analisis kepribadian.</p></div>
 </section>
 </div>
-<p class="fine">Pemrosesan berlangsung di browser. Aplikasi tidak mengunggah video atau menyimpan cuplikan. Internet diperlukan untuk memuat model.</p>
-<section class="panel reflection" aria-labelledby="reflection-title">
-<h2 id="reflection-title">Refleksi kepribadian</h2>
-<p class="fine">Jawab berdasarkan kebiasaanmu sehari-hari. Kamera opsional. Ini refleksi singkat, bukan tes psikologi baku.</p>
-<form id="quiz"><div id="questions"></div><button type="submit">Lihat refleksi</button></form>
-<div id="summary" role="status" hidden></div>
-</section>
+<p class="fine">Video dan tanggal lahir diproses di browser. Aplikasi tidak mengunggah atau menyimpan video, cuplikan, maupun tanggal lahir. Internet diperlukan untuk memuat model.</p>
 </main>
 <script>
 'use strict';
@@ -36,7 +38,7 @@ const el=id=>document.getElementById(id);
 const video=el('video'),photo=el('photo');
 const weights='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
 const scriptURL='https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
-let stream,modelPromise,latest,state='idle',run=0,timer=0;
+let stream,modelPromise,latest,ageMean=null,state='idle',run=0,timer=0;
 function status(message){if(el('status').textContent!==message)el('status').textContent=message;}
 function controls(){
   el('start').disabled=state==='loading'||state==='live';
@@ -46,9 +48,34 @@ function controls(){
   el('placeholder').hidden=state==='live'||state==='captured';
   photo.hidden=state!=='captured';
 }
+function ageFromBirth(value,now=new Date()){
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if(!match)return null;
+  const [,year,month,day]=match.map(Number), birthday=new Date(year,month-1,day);
+  if(year<1900||birthday>now||birthday.getFullYear()!==year||birthday.getMonth()!==month-1||birthday.getDate()!==day)return null;
+  const passed=now.getMonth()+1>month||now.getMonth()+1===month&&now.getDate()>=day;
+  return now.getFullYear()-year-Number(!passed);
+}
+function renderAge(){
+  const birth=el('birth').value, age=ageFromBirth(birth);
+  const invalid=Boolean(birth)&&age===null;
+  el('birth-message').hidden=!invalid;
+  el('birth-message').textContent=invalid?'Masukkan tanggal lahir yang valid.':'';
+  el('birth-age').textContent=age===null?'—':age+' tahun';
+  el('age').textContent=latest?latest.age+' tahun':'—';
+  el('play-age').textContent='—';
+  el('mood').textContent='Senyum untuk bonus usia.';
+  if(!latest)return;
+  const smileBonus=latest.smile>=.67?Math.round((latest.smile-.59)*25):0;
+  const womenBonus=el('bonus').checked?5:0;
+  el('play-age').textContent=Math.max(0,latest.age-smileBonus-womenBonus);
+  const bonuses=[];
+  if(smileBonus)bonuses.push('Senyum −'+smileBonus);
+  if(womenBonus)bonuses.push('Bonus wanita −'+womenBonus);
+  if(bonuses.length)el('mood').textContent=bonuses.join(' · ');
+}
 function display(result){
-  latest=result;controls();
-  el('expression').textContent=result?.expression??'—';
+  latest=result;controls();renderAge();
 }
 function release(){
   clearTimeout(timer);run++;
@@ -56,7 +83,7 @@ function release(){
   stream=null;video.srcObject=null;
 }
 function stop(message='Kamera dimatikan.'){
-  release();state='idle';display(null);status(message);
+  release();state='idle';ageMean=null;display(null);status(message);
   photo.width=1;photo.height=1;
 }
 function loadModels(){
@@ -67,7 +94,7 @@ function loadModels(){
       document.head.append(script);
     });
     const api=window.faceapi;
-    await Promise.all([api.nets.tinyFaceDetector,api.nets.faceLandmark68TinyNet,api.nets.faceExpressionNet].map(net=>net.loadFromUri(weights)));
+    await Promise.all([api.nets.tinyFaceDetector,api.nets.faceLandmark68TinyNet,api.nets.faceExpressionNet,api.nets.ageGenderNet].map(net=>net.loadFromUri(weights)));
     return api;
   })().catch(error=>{modelPromise=null;throw error;});
   return modelPromise;
@@ -75,13 +102,14 @@ function loadModels(){
 async function detect(api,token){
   try{
     const face=await api.detectSingleFace(video,new api.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.55}))
-      .withFaceLandmarks(true).withFaceExpressions();
+      .withFaceLandmarks(true).withFaceExpressions().withAgeAndGender();
     if(token!==run)return;
     if(!face){
-      display(null);status('Posisikan satu wajah dengan jelas di depan kamera.');
+      ageMean=null;display(null);status('Posisikan satu wajah dengan jelas di depan kamera.');
     }else{
       const smile=face.expressions.happy??0;
-      display({expression:smile>=.67?'Senyum terdeteksi':'Senyum belum terdeteksi'});
+      ageMean=ageMean===null?face.age:ageMean*.72+face.age*.28;
+      display({age:Math.round(ageMean),smile});
       status('Wajah terbaca. Ambil cuplikan untuk melihat hasil tanpa kamera aktif.');
     }
     timer=setTimeout(()=>detect(api,token),160);
@@ -90,7 +118,7 @@ async function detect(api,token){
 async function start(){
   if(state==='live'||state==='loading')return;
   if(!navigator.mediaDevices?.getUserMedia){status('Buka Heppi lewat HTTPS atau localhost untuk memakai kamera.');return;}
-  state='loading';display(null);
+  state='loading';ageMean=null;display(null);
   photo.width=1;photo.height=1;
   const token=++run;status('Menunggu izin kamera…');
   let loadingModels=false;
@@ -123,33 +151,24 @@ function capture(){
 }
 el('start').onclick=start;el('capture').onclick=capture;el('stop').onclick=()=>stop();
 window.addEventListener('pagehide',()=>stop());
-const prompts=[
-  ['Keterbukaan','Saya senang mencoba cara atau ide baru.'],
-  ['Keteraturan','Saya menyiapkan rencana sebelum mulai bekerja.'],
-  ['Sosial','Saya menikmati memulai percakapan dengan orang lain.'],
-  ['Kerja sama','Saya mendengarkan sudut pandang orang lain saat berbeda pendapat.'],
-  ['Ketenangan','Saya biasanya bisa tetap tenang saat rencana berubah.']
+const cards=[
+  ['Pembawa Semangat','Kehadiran yang hangat bisa mencerahkan hari.'],
+  ['Teman yang Tulus','Perhatian kecil bisa membuat orang merasa dihargai.'],
+  ['Si Penuh Ide','Satu ide sederhana bisa membuka kemungkinan baru.'],
+  ['Pribadi Tangguh','Langkah kecil tetap berarti, terutama saat hari terasa berat.'],
+  ['Pembawa Ketenangan','Tarik napas dan beri dirimu ruang untuk menikmati hari.'],
+  ['Penyebar Kebaikan','Kebaikan sederhana sering menjadi bagian terbaik dari hari seseorang.']
 ];
-const responses=['Sangat tidak sesuai','Tidak sesuai','Netral','Sesuai','Sangat sesuai'];
-function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
-const fields=prompts.map(([name,question])=>{
-  const label=node('label',question), select=node('select');
-  select.name=name;select.required=true;
-  const placeholder=node('option','Pilih jawaban');placeholder.value='';placeholder.disabled=true;placeholder.selected=true;
-  select.append(placeholder);
-  responses.forEach((response,i)=>{const option=node('option',response);option.value=String(i);select.append(option);});
-  label.append(select);el('questions').append(label);return select;
-});
-el('quiz').addEventListener('input',()=>{el('summary').hidden=true;});
-el('quiz').addEventListener('submit',event=>{
-  event.preventDefault();
-  if(fields.some(field=>field.value===''))return;
-  const list=node('ul');
-  prompts.forEach(([name],i)=>list.append(node('li',name+' · '+responses[Number(fields[i].value)])));
-  const summary=el('summary');
-  summary.replaceChildren(node('h2','Ringkasan jawabanmu'),list);
-  summary.hidden=false;
-});
+let cardIndex=Math.floor(Math.random()*cards.length);
+function showCard(){
+  const [title,message]=cards[cardIndex];
+  el('personality').textContent=title;el('affirmation').textContent=message;
+}
+el('next-card').onclick=()=>{cardIndex=(cardIndex+1)%cards.length;showCard();};
+const today=new Date();
+el('birth').max=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+el('birth').oninput=renderAge;el('bonus').onchange=renderAge;
+showCard();renderAge();
 controls();
 </script>
 </html>
