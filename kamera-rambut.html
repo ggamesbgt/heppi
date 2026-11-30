@@ -33,7 +33,7 @@
 <div class="actions"><button id="align" disabled>Pasang otomatis</button><button id="reset" disabled>Reset posisi</button></div>
 </details>
 <div class="actions"><button id="before" aria-pressed="false" disabled>Lihat foto asli</button><button class="primary" id="save" disabled>Unduh PNG</button></div>
-<p class="fine">Simulasi menambahkan lapisan rambut. Rambut asli dapat tetap terlihat, terutama jika lebih panjang dari gaya pilihan.</p>
+<p class="fine">Pratinjau memakai tekstur rambut realistis yang dipasang mengikuti wajah. Untuk potongan pendek, ikat atau rapikan rambut asli sebelum mengambil foto.</p>
 </section>
 </div>
 <p class="fine">Foto diproses di browser. Internet diperlukan untuk memuat model deteksi wajah.</p>
@@ -61,11 +61,38 @@ const groups=[
   ['birkin','Birkin Bangs','Poni ringan dengan ujung alami dan sedikit tidak rata.',.80,0,'clean','birkin-only']]]
 ];
 const styles=new Map(groups.flatMap(([,entries])=>entries.map(row=>[row[0],row])));
-const palettes={black:['#111012','#443b37','#1b1618'],brown:['#20150f','#6d4933','#2d1b16'],copper:['#412016','#a75b3d','#562a1e'],ash:['#312b29','#7e6d5b','#4e423c']};
+const filters={black:'brightness(.78) saturate(.55)',brown:'none',copper:'brightness(1.18) saturate(1.45)',ash:'brightness(1.25) saturate(.56)'};
+const catalog=new Map(),textures=new Map();
+let textureCatalog;
+function loadCatalog(){
+  textureCatalog??=Promise.all(['hair-textures-short.json','hair-textures-long.json'].map(async file=>{
+    const response=await fetch('./'+file);
+    if(!response.ok)throw Error('Texture catalog unavailable');
+    return response.json();
+  })).then(parts=>Object.entries(Object.assign({},...parts)).forEach(([key,entry])=>catalog.set(key,entry)))
+    .catch(error=>{textureCatalog=null;throw error;});
+  return textureCatalog;
+}
+async function loadTexture(id){
+  await loadCatalog();
+  const entry=catalog.get(id);
+  if(!entry)throw Error('Texture unavailable');
+  if(!textures.has(id)){
+    const promise=new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.onload=()=>resolve({...entry,image});
+      image.onerror=()=>reject(new Error('Texture decode failed'));
+      image.src=entry.src;
+    }).catch(error=>{textures.delete(id);throw error;});
+    textures.set(id,promise);
+  }
+  return textures.get(id);
+}
 const get=id=>document.getElementById(id);
 const video=get('video'),canvas=get('canvas'),ctx=canvas.getContext('2d');
 const base=document.createElement('canvas'),source=base.getContext('2d');
 const controls=['scale','x','y','angle'];
+let activeTexture=null,textureVersion=0;
 let stream,live=false,loading=false,original=false,anchor=null,imageVersion=0,cameraVersion=0,alignment=0,model;
 for(const [label,entries] of groups){
   const group=document.createElement('optgroup');group.label=label;
@@ -78,57 +105,48 @@ function refresh(){
   get('stop').disabled=!live&&!loading;
   get('capture').disabled=!live;
   for(const id of ['before','align','reset','save'])get(id).disabled=!anchor||live;
+  get('save').disabled=!anchor||live||!activeTexture;
   get('before').textContent=original?'Lihat hasil':'Lihat foto asli';
   get('before').setAttribute('aria-pressed',String(original));
   video.hidden=!live;canvas.hidden=live||!anchor;
   get('placeholder').hidden=live||Boolean(anchor);
 }
-function hairPaths(width,length,edge,bangs){
-  const w=width, foot=length;
-  const cap='M '+(-w)+' .19 C '+(-w-.19)+' -.43 '+(-w*.74)+' -1.01 0 -.98 C '+(w*.78)+' -1.02 '+(w+.15)+' -.44 '+w+' .16 L .56 .02 C .56 -.36 .34 -.56 .11 -.59 C -.13 -.46 -.41 -.37 -.53 -.02 Z';
-  if(bangs==='curtain-only')return ['M -.59 -.45 Q -.25 -.79 .05 -.66 Q -.16 -.46 -.31 -.20 L -.56 .12 Q -.42 -.31 -.59 -.45 Z','M .04 -.66 Q .51 -.76 .64 -.37 Q .51 -.23 .58 .15 Q .29 -.23 .04 -.66 Z'];
-  if(bangs==='eyelash'||bangs==='birkin-only')return [bangs==='eyelash'?'M -.55 -.58 Q 0 -.77 .55 -.56 L .52 -.08 .43 -.13 .32 -.05 .23 -.12 .12 -.04 0 -.12 -.13 -.05 -.26 -.13 -.38 -.06 -.52 -.13 Z':'M -.56 -.55 Q 0 -.80 .57 -.55 L .51 -.20 .39 -.25 .26 -.16 .14 -.25 0 -.15 -.12 -.22 -.23 -.16 -.37 -.23 -.49 -.16 Z'];
-  const tip=edge==='flared'?w+.17:edge==='taper'?w*.72:edge==='round'?w*.86:w;
-  const bend=edge==='wave'?.19:edge==='flared'?.16:.04;
-  const sides=[-1,1].map(sign=>{
-    const x=v=>sign*v;
-    return 'M '+x(.54)+' -.37 Q '+x(w+.10)+' -.42 '+x(w)+' .29 C '+x(w+bend)+' '+(foot*.67)+' '+x(tip+bend)+' '+(foot*.83)+' '+x(tip)+' '+foot+
-      ' L '+x(tip*.67)+' '+(foot-.02)+' C '+x(.60)+' '+(foot*.62)+' '+x(.52)+' .35 '+x(.54)+' -.37 Z';
-  });
-  const accent={
-    curtain:'M -.45 -.59 Q -.14 -.82 .03 -.64 Q -.20 -.46 -.49 .15 Q -.36 -.33 -.45 -.59 Z M .03 -.64 Q .38 -.78 .57 -.51 Q .44 -.30 .58 .18 Q .28 -.10 .03 -.64 Z',
-    birkin:'M -.53 -.58 Q .02 -.82 .55 -.54 L .50 -.19 .36 -.25 .23 -.16 .09 -.23 -.02 -.16 -.17 -.18 -.31 -.24 -.47 -.16 Z',
-    wispy:'M -.61 -.64 Q -.11 -.84 .35 -.68 Q .22 -.45 -.41 .03 Q -.29 -.28 -.61 -.64 Z',
-    sweep:'M -.61 -.62 Q .06 -1.10 .65 -.62 Q .32 -.32 -.55 -.20 Q -.46 -.35 -.61 -.62 Z'
-  }[bangs];
-  return [...sides,cap,...(accent?[accent]:[])];
-}
 function render(forceStyled=false){
   if(!anchor)return;
   ctx.drawImage(base,0,0);
-  if(original&&!forceStyled)return;
-  const [, , ,width,length,edge,bangs]=styles.get(get('style').value);
-  const [dark,light,mid]=palettes[get('color').value];
-  const unit=anchor.size*Number(get('scale').value)/100;
+  if(!activeTexture||(original&&!forceStyled))return;
+  const {image,center,eyeLine,span,fringe}=activeTexture;
+  const scale=anchor.width/span*Number(get('scale').value)/100;
   ctx.save();
-  ctx.translate(anchor.x+anchor.size*Number(get('x').value)/65,anchor.y+anchor.size*Number(get('y').value)/65);
+  ctx.translate(anchor.x+anchor.width*Number(get('x').value)/65,anchor.y+anchor.width*Number(get('y').value)/65);
   ctx.rotate(anchor.angle+Number(get('angle').value)*Math.PI/180);
-  ctx.scale(unit,unit);
-  const gradient=ctx.createLinearGradient(-width,-.8,width,Math.max(0,length));
-  gradient.addColorStop(0,dark);gradient.addColorStop(.34,light);gradient.addColorStop(.61,mid);gradient.addColorStop(1,dark);
-  const paths=hairPaths(width,length,edge,bangs);
-  for(const d of paths){
-    const shape=new Path2D(d);
-    ctx.fillStyle=gradient;ctx.fill(shape);
-    ctx.save();ctx.clip(shape);ctx.globalAlpha=.13;ctx.strokeStyle=light;ctx.lineWidth=.011;
-    for(let i=-12;i<=12;i++){
-      const at=i*.069;
-      ctx.beginPath();ctx.moveTo(at*.45,-1);
-      ctx.bezierCurveTo(at*1.1,-.47,at*1.32,.48,at*1.05,length+.12);ctx.stroke();
-    }
-    ctx.restore();
+  const vertical=fringe?scale*.86:anchor.rise/Math.max(1,eyeLine)*Number(get('scale').value)/100;
+  ctx.scale(1,vertical);
+  ctx.filter=filters[get('color').value];
+  if(fringe){
+    ctx.drawImage(image,-center*scale,-eyeLine,image.width*scale,image.height);
+  }else{
+    const left=Math.round(center-span/2),right=Math.round(center+span/2);
+    const side=Math.min(scale,anchor.width*Number(get('scale').value)/100*.44/Math.max(left,image.width-right,1));
+    const start=(left-center)*scale;
+    const middle=(right-left)*scale;
+    if(left>0)ctx.drawImage(image,0,0,left,image.height,start-left*side,-eyeLine,left*side,image.height);
+    ctx.drawImage(image,left,0,right-left,image.height,start,-eyeLine,middle,image.height);
+    if(right<image.width)ctx.drawImage(image,right,0,image.width-right,image.height,start+middle,-eyeLine,(image.width-right)*side,image.height);
   }
   ctx.restore();
+}
+async function selectTexture(){
+  const version=++textureVersion;
+  activeTexture=null;render();refresh();
+  try{
+    const texture=await loadTexture(get('style').value);
+    if(version!==textureVersion)return;
+    activeTexture=texture;render();refresh();
+    if(anchor&&!live&&get('status').textContent==='Memuat tekstur rambut…')status('Gaya siap. Sesuaikan ukuran jika diperlukan.');
+  }catch{
+    if(version===textureVersion)status('Tekstur belum bisa dimuat. Pilih gaya untuk mencoba lagi.');
+  }
 }
 function resetControls(){
   for(const id of controls)get(id).value=id==='scale'?100:0;
@@ -151,7 +169,7 @@ function eyeCenter(points){
 }
 function anchorForEyes(a,b){
   const [left,right]=a.x<=b.x?[a,b]:[b,a];
-  return {x:(left.x+right.x)/2,y:(left.y+right.y)/2,size:Math.hypot(right.x-left.x,right.y-left.y)/.72,
+  return {x:(left.x+right.x)/2,y:(left.y+right.y)/2,width:Math.hypot(right.x-left.x,right.y-left.y)/.49,rise:Math.hypot(right.x-left.x,right.y-left.y)*1.55,
     angle:Math.atan2(right.y-left.y,right.x-left.x)};
 }
 async function align(){
@@ -166,6 +184,13 @@ async function align(){
     if(!current())return;
     if(!face){status('Wajah belum terbaca. Sesuaikan posisi rambut secara manual.');return;}
     anchor=anchorForEyes(eyeCenter(face.landmarks.getLeftEye()),eyeCenter(face.landmarks.getRightEye()));
+    const jaw=face.landmarks.getJawOutline();
+    const jawWidth=jaw.length===17?Math.hypot(jaw[16].x-jaw[0].x,jaw[16].y-jaw[0].y):0;
+    if(jawWidth>anchor.width*.78&&jawWidth<anchor.width*1.28)anchor.width=jawWidth;
+    if(jaw.length===17){
+      const chin=Math.hypot(jaw[8].x-anchor.x,jaw[8].y-anchor.y);
+      anchor.rise=Math.max(anchor.width*.54,Math.min(anchor.width*.94,chin*.94));
+    }
     resetControls();render();status('Wajah ditemukan. Pilih gaya atau sesuaikan posisi rambut.');
   }catch{if(current())status('Model wajah belum tersedia. Kamu tetap bisa mengatur posisi rambut secara manual.');}
 }
@@ -195,7 +220,7 @@ function setPhoto(img,width,height){
   base.width=canvas.width=Math.max(1,Math.round(width*ratio));
   base.height=canvas.height=Math.max(1,Math.round(height*ratio));
   source.drawImage(img,0,0,base.width,base.height);
-  imageVersion++;original=false;anchor={x:base.width/2,y:base.height*.39,size:Math.min(base.width,base.height)*.27,angle:0};
+  imageVersion++;original=false;anchor={x:base.width/2,y:base.height*.39,width:Math.min(base.width,base.height)*.39,rise:Math.min(base.width,base.height)*.30,angle:0};
   stopCamera();resetControls();render();void align();
 }
 get('start').onclick=startCamera;
@@ -212,13 +237,14 @@ get('file').onchange=()=>{
   get('file').value='';
 };
 function updateStyle(){get('desc').textContent=styles.get(get('style').value)[2];original=false;render();refresh();}
-get('style').onchange=updateStyle;get('color').onchange=updateStyle;
+get('style').onchange=()=>{updateStyle();if(anchor&&!live)status('Memuat tekstur rambut…');void selectTexture();};
+get('color').onchange=updateStyle;
 for(const id of controls)get(id).oninput=()=>{alignment++;original=false;render();refresh();};
 get('align').onclick=align;
 get('reset').onclick=()=>{resetControls();original=false;render();refresh();};
 get('before').onclick=()=>{original=!original;render();refresh();};
 get('save').onclick=()=>{
-  if(!anchor)return;
+  if(!anchor||!activeTexture)return;
   render(true);
   canvas.toBlob(blob=>{
     if(!blob){status('Hasil tidak dapat diunduh.');return;}
@@ -228,7 +254,7 @@ get('save').onclick=()=>{
   render();
 };
 window.addEventListener('pagehide',()=>{imageVersion++;fileVersion++;stopCamera();});
-updateStyle();
+updateStyle();void selectTexture();
 </script>
 </body>
 </html>
