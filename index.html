@@ -4,76 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f3ec">
-<title>Heppi · Happiness Index</title>
-<meta name="description" content="Heppi adalah ruang untuk mengembangkan modul survei, penghitungan, dan pembacaan Happiness Index.">
+<title>Heppi · Kamera Senyum &amp; Personality</title>
 <style>
-:root{color-scheme:light;--bg:#f6f3ec;--ink:#242b25;--muted:#535b51;--line:#d9dcd1;--green:#2b513c;--wash:#e3eadd}
+:root{color-scheme:light;--ink:#253229;--green:#2b513c;--muted:#49594c;--line:#d7ded1}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-a{color:inherit}
-a:focus-visible{outline:2px solid #496f4d;outline-offset:5px}
-.wrap{width:min(1120px,calc(100% - 36px));margin-inline:auto}
-header{border-bottom:1px solid var(--line)}
-.top{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-size:25px;font-weight:800;letter-spacing:-.06em}
-.mark{width:19px;height:19px;display:inline-block;border-radius:50%;background:#91ac78;box-shadow:inset -6px -3px 0 #c2d2a9}
-.top nav a{text-underline-offset:4px;font-size:14px;color:var(--green)}
-.hero{margin:clamp(24px,5vw,64px) 0 24px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:14px}
-.intro{padding:clamp(25px,5vw,64px);border:1px solid var(--line);border-radius:26px;background:#fcfaf3}
-h1,h2,h3,p{margin:0}
-h1{font:500 clamp(50px,9vw,112px)/.89 Georgia,serif;letter-spacing:-.085em}
-.intro p{color:var(--muted);max-width:43ch;margin:24px 0;font-size:clamp(16px,2vw,19px)}
-.button{display:inline-block;background:var(--green);color:white;text-decoration:none;padding:10px 16px;border-radius:100px;font-weight:700;font-size:14px}
-.button:hover{background:#1b3d2a}
-.art{min-height:230px;position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;border-radius:26px;background:#dce8d7}
-.art::before,.art::after{content:"";position:absolute;aspect-ratio:1;border-radius:50%;z-index:-1}
-.art::before{width:78%;right:-10%;bottom:-35%;background:#a6bf9b}
-.art::after{width:62%;left:-16%;top:-28%;background:#c4d6b9}
-.orbit{width:min(63%,270px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #6c866c;border-radius:50%;position:relative}
-.orbit::before{content:"";width:74%;aspect-ratio:1;border-radius:50%;background:#e9b992;box-shadow:inset -17px -12px 0 #edc6a6}
-.orbit::after{content:"";position:absolute;width:18%;aspect-ratio:1;right:0;top:7%;background:#496e50;border-radius:50%}
-.modules{padding:clamp(20px,4vw,40px) 0 42px;scroll-margin-top:12px}
-h2{font:500 clamp(33px,5vw,49px)/1.05 Georgia,serif;letter-spacing:-.055em;margin-bottom:8px}
-.modules>p,.cards p{color:var(--muted)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:19px}
-.cards article{background:#fcfaf3;border:1px solid var(--line);border-radius:17px;padding:20px}
-h3{font-size:18px;line-height:1.25;margin-bottom:7px}
-.cards p{font-size:14px}
-footer{border-top:1px solid var(--line);padding:15px 0 24px;color:var(--muted);font-size:14px}
-@media(max-width:670px){.hero,.cards{grid-template-columns:1fr}.art{min-height:180px;height:200px}.orbit{width:150px}.intro p{margin:16px 0}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.module-link{display:inline-block;margin:8px 0 0 8px;color:var(--green);font-size:14px;text-underline-offset:3px}
+body{margin:0;background:#f6f3ec;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(980px,calc(100% - 36px));margin:auto;padding:clamp(32px,8vw,90px) 0}
+h1,h2,p{margin:0}
+h1{font:500 clamp(70px,15vw,135px)/.9 Georgia,serif;letter-spacing:-.085em}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(22px,5vw,40px)}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:225px;padding:clamp(20px,4vw,34px);border:1px solid var(--line);border-radius:22px;background:#e5edde;color:inherit;text-decoration:none}
+.card+ .card{background:#faeada}
+h2{font:500 clamp(28px,5vw,42px)/1.06 Georgia,serif;letter-spacing:-.045em}
+.card p{color:var(--muted);margin-bottom:12px}
+.go{background:var(--green);color:white;border-radius:100px;padding:8px 14px;margin-top:auto;font-size:14px;font-weight:700}
+.card:hover,.card:focus-visible{outline:2px solid #567c59;outline-offset:3px}
+@media(max-width:620px){.cards{grid-template-columns:1fr}.card{min-height:160px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap top">
-    <a class="brand" href="./" aria-label="Heppi, beranda"><span class="mark" aria-hidden="true"></span>Heppi</a>
-    <nav aria-label="Navigasi utama"><a href="./kamera-senyum.html">Kamera Senyum</a> · <a href="./kamera-personality.html">Kamera Personality</a> · <a href="#modul">Modul</a></nav>
-  </div>
-</header>
-<main class="wrap">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="intro">
-      <h1 id="hero-title">Happiness<br>Index</h1>
-      <p>Ruang untuk mengukur dan memahami kebahagiaan melalui survei, penghitungan indeks, dan ringkasan hasil.</p>
-      <a class="button" href="./kamera-senyum.html">Coba Kamera Senyum →</a>
-      <a class="module-link" href="./kamera-personality.html">Coba Kamera Personality →</a>
-      <a class="module-link" href="#modul">Rencana modul ↓</a>
-    </div>
-    <div class="art" aria-hidden="true"><div class="orbit"></div></div>
-  </section>
-  <section id="modul" class="modules" aria-labelledby="module-title">
-    <h2 id="module-title">Rencana modul</h2>
-    <p>Instrumen, metode skoring, dan tampilan hasil dapat dikembangkan bertahap.</p>
-    <div class="cards">
-      <article><h3>Survei kebahagiaan</h3><p>Ruang untuk kuesioner dan pengisian jawaban responden.</p></article>
-      <article><h3>Penghitungan indeks</h3><p>Ruang untuk menetapkan indikator, skala, dan cara menghitung skor.</p></article>
-      <article><h3>Dashboard hasil</h3><p>Ruang untuk menyajikan ringkasan indeks dan hasil per dimensi setelah data tersedia.</p></article>
-    </div>
-  </section>
+<main>
+<h1>Heppi</h1>
+<div class="cards">
+<a class="card" href="./kamera-senyum.html"><h2>Kamera Senyum</h2><p>Lihat bagaimana senyummu mengubah Usia Senyum.</p><span class="go">Buka Kamera Senyum →</span></a>
+<a class="card" href="./kamera-personality.html"><h2>Kamera Personality</h2><p>Coba Usia Heppi, baca zodiak dari tanggal lahir, dan ambil kartu apresiasi.</p><span class="go">Buka Kamera Personality →</span></a>
+</div>
 </main>
-<footer><div class="wrap">Heppi · Happiness Index</div></footer>
 </body>
 </html>
