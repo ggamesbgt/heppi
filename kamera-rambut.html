@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec">
+<title>Kamera Rambut · Heppi</title>
+<style>
+:root{color-scheme:light;--ink:#26332a;--green:#2b513c;--muted:#526057;--line:#d7ded1}
+*{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{width:min(1080px,calc(100% - 28px));margin:auto;padding:clamp(14px,4vw,38px) 0}a{color:var(--green);font-weight:700}h1,h2,p{margin:0}h1{font:500 clamp(40px,8vw,79px)/1 Georgia,serif;letter-spacing:-.075em;margin:9px 0}h2{font-size:18px}header{margin-bottom:16px}header p,.fine{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(255px,1fr);gap:13px;align-items:start}.panel{background:#fcfaf3;border:1px solid var(--line);border-radius:18px;padding:14px}.preview{aspect-ratio:4/3;max-height:65svh;position:relative;background:#253b30;border-radius:12px;overflow:hidden}.preview canvas,.preview video,.placeholder{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.placeholder{display:grid;place-items:center;text-align:center;color:#e5efdf;padding:10px}[hidden]{display:none!important}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}button,.file,select{font:650 14px system-ui;color:var(--green);background:#ecf1e6;border:1px solid #aebfac;border-radius:9px;padding:8px 10px;cursor:pointer}button.primary{background:var(--green);color:white}button:disabled,select:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,.file:focus-within{outline:2px solid #4a7c59;outline-offset:3px}.file input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.field{display:grid;gap:4px;margin-top:10px}.field label{font-weight:650;font-size:14px}.field input[type=range]{width:100%;accent-color:var(--green)}.field select{width:100%}details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;font-weight:650}.fine{font-size:14px;margin-top:7px}@media(max-width:690px){.layout{grid-template-columns:1fr}.preview{max-height:48svh}}
+</style>
+</head>
+<body>
+<main>
+<a href="./">← Heppi</a>
+<header><h1>Kamera Rambut</h1><p>Coba model rambut pada foto wajahmu.</p></header>
+<div class="layout">
+<section class="panel" aria-label="Foto dan pratinjau">
+<div class="preview"><video id="video" muted playsinline hidden></video><canvas id="canvas" aria-label="Hasil pratinjau gaya rambut" hidden></canvas><p class="placeholder" id="placeholder">Aktifkan kamera atau pilih foto wajah dari depan.</p></div>
+<div class="actions"><button class="primary" id="start">Aktifkan kamera</button><button id="capture" disabled>Ambil foto</button><button id="stop" disabled>Matikan kamera</button><label class="file">Pilih foto<input id="file" type="file" accept="image/*" aria-label="Pilih foto"></label></div>
+<p class="fine" id="status" role="status">Gunakan foto yang menampilkan seluruh kepala.</p>
+</section>
+<section class="panel" aria-labelledby="style-title">
+<h2 id="style-title">Model rambut</h2>
+<div class="field"><label for="style">Gaya</label><select id="style"></select></div>
+<p class="fine" id="desc"></p>
+<div class="field"><label for="color">Warna rambut</label><select id="color"><option value="black">Hitam natural</option><option value="brown">Cokelat gelap</option><option value="copper">Tembaga</option><option value="ash">Ash brown</option></select></div>
+<details><summary>Sesuaikan posisi rambut</summary>
+<div class="field"><label for="scale">Ukuran</label><input id="scale" type="range" min="65" max="155" value="100"></div>
+<div class="field"><label for="x">Geser kiri atau kanan</label><input id="x" type="range" min="-100" max="100" value="0"></div>
+<div class="field"><label for="y">Geser atas atau bawah</label><input id="y" type="range" min="-100" max="100" value="0"></div>
+<div class="field"><label for="angle">Kemiringan</label><input id="angle" type="range" min="-35" max="35" value="0"></div>
+<div class="actions"><button id="align" disabled>Pasang otomatis</button><button id="reset" disabled>Reset posisi</button></div>
+</details>
+<div class="actions"><button id="before" aria-pressed="false" disabled>Lihat foto asli</button><button class="primary" id="save" disabled>Unduh PNG</button></div>
+<p class="fine">Simulasi menambahkan lapisan rambut. Rambut asli dapat tetap terlihat, terutama jika lebih panjang dari gaya pilihan.</p>
+</section>
+</div>
+<p class="fine">Foto diproses di browser. Internet diperlukan untuk memuat model deteksi wajah.</p>
+</main>
+<script>
+'use strict';
+const groups=[
+ ['Bob modern',[
+  ['blunt','Blunt Bob','Ujung rata dengan garis setinggi dagu.',.83,1.14,'clean','none'],
+  ['french','French Bob','Bob pendek dengan poni ringan.',.86,.89,'round','birkin'],
+  ['lob','Long Bob (Lob)','Bob dengan panjang mendekati bahu.',.84,1.68,'clean','none']]],
+ ['Potongan pendek',[
+  ['bixie','Bixie Cut','Volume ringan di atas, dengan sisi pendek membingkai wajah.',.79,.37,'round','sweep'],
+  ['pixie','Modern Pixie Cut','Puncak bertekstur dengan sisi menyempit.',.71,.04,'taper','sweep']]],
+ ['Layer lembut',[
+  ['butterfly','Butterfly Cut','Layer panjang dengan ujung depan melengkung keluar.',.98,2.28,'flared','curtain'],
+  ['korean','Korean High-Layers','Layer tinggi dengan ujung melengkung ke dalam.',.86,2.08,'round','curtain'],
+  ['hush','Hush Cut','Layer tipis yang jatuh ringan di sekitar wajah.',.80,1.81,'taper','wispy']]],
+ ['Tekstur kasual',[
+  ['wolf','Soft Wolf Cut','Volume di atas dan ujung berlapis yang mengecil.',.96,1.77,'wave','curtain'],
+  ['shag','Polished Shag','Gelombang berlapis dengan garis luar lembut.',.94,1.51,'wave','birkin']]],
+ ['Poni pembingkai wajah',[
+  ['curtain','Curtain Bangs','Belah tengah dengan poni menjuntai ke kedua sisi.',.82,0,'clean','curtain-only'],
+  ['gucci','Gucci Bangs (Eyelash Bangs)','Poni tipis dengan ujung tepat di sekitar alis.',.81,0,'clean','eyelash'],
+  ['birkin','Birkin Bangs','Poni ringan dengan ujung alami dan sedikit tidak rata.',.80,0,'clean','birkin-only']]]
+];
+const styles=new Map(groups.flatMap(([,entries])=>entries.map(row=>[row[0],row])));
+const palettes={black:['#111012','#443b37','#1b1618'],brown:['#20150f','#6d4933','#2d1b16'],copper:['#412016','#a75b3d','#562a1e'],ash:['#312b29','#7e6d5b','#4e423c']};
+const get=id=>document.getElementById(id);
+const video=get('video'),canvas=get('canvas'),ctx=canvas.getContext('2d');
+const base=document.createElement('canvas'),source=base.getContext('2d');
+const controls=['scale','x','y','angle'];
+let stream,live=false,loading=false,original=false,anchor=null,imageVersion=0,cameraVersion=0,alignment=0,model;
+for(const [label,entries] of groups){
+  const group=document.createElement('optgroup');group.label=label;
+  for(const [id,name] of entries){const option=document.createElement('option');option.value=id;option.textContent=name;group.append(option);}
+  get('style').append(group);
+}
+const status=message=>{get('status').textContent=message;};
+function refresh(){
+  get('start').disabled=live||loading;
+  get('stop').disabled=!live&&!loading;
+  get('capture').disabled=!live;
+  for(const id of ['before','align','reset','save'])get(id).disabled=!anchor||live;
+  get('before').textContent=original?'Lihat hasil':'Lihat foto asli';
+  get('before').setAttribute('aria-pressed',String(original));
+  video.hidden=!live;canvas.hidden=live||!anchor;
+  get('placeholder').hidden=live||Boolean(anchor);
+}
+function hairPaths(width,length,edge,bangs){
+  const w=width, foot=length;
+  const cap='M '+(-w)+' .19 C '+(-w-.19)+' -.43 '+(-w*.74)+' -1.01 0 -.98 C '+(w*.78)+' -1.02 '+(w+.15)+' -.44 '+w+' .16 L .56 .02 C .56 -.36 .34 -.56 .11 -.59 C -.13 -.46 -.41 -.37 -.53 -.02 Z';
+  if(bangs==='curtain-only')return ['M -.59 -.45 Q -.25 -.79 .05 -.66 Q -.16 -.46 -.31 -.20 L -.56 .12 Q -.42 -.31 -.59 -.45 Z','M .04 -.66 Q .51 -.76 .64 -.37 Q .51 -.23 .58 .15 Q .29 -.23 .04 -.66 Z'];
+  if(bangs==='eyelash'||bangs==='birkin-only')return [bangs==='eyelash'?'M -.55 -.58 Q 0 -.77 .55 -.56 L .52 -.08 .43 -.13 .32 -.05 .23 -.12 .12 -.04 0 -.12 -.13 -.05 -.26 -.13 -.38 -.06 -.52 -.13 Z':'M -.56 -.55 Q 0 -.80 .57 -.55 L .51 -.20 .39 -.25 .26 -.16 .14 -.25 0 -.15 -.12 -.22 -.23 -.16 -.37 -.23 -.49 -.16 Z'];
+  const tip=edge==='flared'?w+.17:edge==='taper'?w*.72:edge==='round'?w*.86:w;
+  const bend=edge==='wave'?.19:edge==='flared'?.16:.04;
+  const sides=[-1,1].map(sign=>{
+    const x=v=>sign*v;
+    return 'M '+x(.54)+' -.37 Q '+x(w+.10)+' -.42 '+x(w)+' .29 C '+x(w+bend)+' '+(foot*.67)+' '+x(tip+bend)+' '+(foot*.83)+' '+x(tip)+' '+foot+
+      ' L '+x(tip*.67)+' '+(foot-.02)+' C '+x(.60)+' '+(foot*.62)+' '+x(.52)+' .35 '+x(.54)+' -.37 Z';
+  });
+  const accent={
+    curtain:'M -.45 -.59 Q -.14 -.82 .03 -.64 Q -.20 -.46 -.49 .15 Q -.36 -.33 -.45 -.59 Z M .03 -.64 Q .38 -.78 .57 -.51 Q .44 -.30 .58 .18 Q .28 -.10 .03 -.64 Z',
+    birkin:'M -.53 -.58 Q .02 -.82 .55 -.54 L .50 -.19 .36 -.25 .23 -.16 .09 -.23 -.02 -.16 -.17 -.18 -.31 -.24 -.47 -.16 Z',
+    wispy:'M -.61 -.64 Q -.11 -.84 .35 -.68 Q .22 -.45 -.41 .03 Q -.29 -.28 -.61 -.64 Z',
+    sweep:'M -.61 -.62 Q .06 -1.10 .65 -.62 Q .32 -.32 -.55 -.20 Q -.46 -.35 -.61 -.62 Z'
+  }[bangs];
+  return [...sides,cap,...(accent?[accent]:[])];
+}
+function render(forceStyled=false){
+  if(!anchor)return;
+  ctx.drawImage(base,0,0);
+  if(original&&!forceStyled)return;
+  const [, , ,width,length,edge,bangs]=styles.get(get('style').value);
+  const [dark,light,mid]=palettes[get('color').value];
+  const unit=anchor.size*Number(get('scale').value)/100;
+  ctx.save();
+  ctx.translate(anchor.x+anchor.size*Number(get('x').value)/65,anchor.y+anchor.size*Number(get('y').value)/65);
+  ctx.rotate(anchor.angle+Number(get('angle').value)*Math.PI/180);
+  ctx.scale(unit,unit);
+  const gradient=ctx.createLinearGradient(-width,-.8,width,Math.max(0,length));
+  gradient.addColorStop(0,dark);gradient.addColorStop(.34,light);gradient.addColorStop(.61,mid);gradient.addColorStop(1,dark);
+  const paths=hairPaths(width,length,edge,bangs);
+  for(const d of paths){
+    const shape=new Path2D(d);
+    ctx.fillStyle=gradient;ctx.fill(shape);
+    ctx.save();ctx.clip(shape);ctx.globalAlpha=.13;ctx.strokeStyle=light;ctx.lineWidth=.011;
+    for(let i=-12;i<=12;i++){
+      const at=i*.069;
+      ctx.beginPath();ctx.moveTo(at*.45,-1);
+      ctx.bezierCurveTo(at*1.1,-.47,at*1.32,.48,at*1.05,length+.12);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function resetControls(){
+  for(const id of controls)get(id).value=id==='scale'?100:0;
+}
+async function loadModel(){
+  model??=(async()=>{
+    if(!window.faceapi)await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+      script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Model script'));};document.head.append(script);
+    });
+    const api=window.faceapi, weights='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+    await Promise.all([api.nets.tinyFaceDetector,api.nets.faceLandmark68TinyNet].map(net=>net.loadFromUri(weights)));
+    return api;
+  })().catch(error=>{model=null;throw error;});
+  return model;
+}
+function eyeCenter(points){
+  return {x:points.reduce((sum,p)=>sum+p.x,0)/points.length,y:points.reduce((sum,p)=>sum+p.y,0)/points.length};
+}
+function anchorForEyes(a,b){
+  const [left,right]=a.x<=b.x?[a,b]:[b,a];
+  return {x:(left.x+right.x)/2,y:(left.y+right.y)/2,size:Math.hypot(right.x-left.x,right.y-left.y)/.72,
+    angle:Math.atan2(right.y-left.y,right.x-left.x)};
+}
+async function align(){
+  if(!anchor||live)return;
+  const picture=imageVersion, job=++alignment;
+  const current=()=>picture===imageVersion&&job===alignment&&!live;
+  status('Mencari posisi wajah…');
+  try{
+    const api=await loadModel();
+    if(!current())return;
+    const face=await api.detectSingleFace(base,new api.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.48})).withFaceLandmarks(true);
+    if(!current())return;
+    if(!face){status('Wajah belum terbaca. Sesuaikan posisi rambut secara manual.');return;}
+    anchor=anchorForEyes(eyeCenter(face.landmarks.getLeftEye()),eyeCenter(face.landmarks.getRightEye()));
+    resetControls();render();status('Wajah ditemukan. Pilih gaya atau sesuaikan posisi rambut.');
+  }catch{if(current())status('Model wajah belum tersedia. Kamu tetap bisa mengatur posisi rambut secara manual.');}
+}
+function stopCamera(){
+  cameraVersion++;loading=live=false;
+  stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;refresh();
+}
+async function startCamera(){
+  if(live||loading)return;
+  if(!navigator.mediaDevices?.getUserMedia){status('Kamera memerlukan HTTPS atau localhost. Kamu bisa memilih foto.');return;}
+  const token=++cameraVersion;loading=true;refresh();status('Menunggu izin kamera…');
+  try{
+    const requested=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'}}});
+    if(token!==cameraVersion){requested.getTracks().forEach(track=>track.stop());return;}
+    stream=requested;video.srcObject=stream;
+    for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(token===cameraVersion){stopCamera();status('Kamera terputus.');}});
+    await video.play();
+    if(token!==cameraVersion)return;
+    loading=false;live=true;refresh();status('Arahkan wajah ke depan dan pastikan seluruh kepala terlihat.');
+  }catch(error){
+    if(token!==cameraVersion)return;
+    stopCamera();status(error.name==='NotAllowedError'?'Izin kamera belum diberikan. Kamu bisa memilih foto.':'Kamera tidak dapat dibuka.');
+  }
+}
+function setPhoto(img,width,height){
+  const ratio=Math.min(1,1280/Math.max(width,height));
+  base.width=canvas.width=Math.max(1,Math.round(width*ratio));
+  base.height=canvas.height=Math.max(1,Math.round(height*ratio));
+  source.drawImage(img,0,0,base.width,base.height);
+  imageVersion++;original=false;anchor={x:base.width/2,y:base.height*.39,size:Math.min(base.width,base.height)*.27,angle:0};
+  stopCamera();resetControls();render();void align();
+}
+get('start').onclick=startCamera;
+get('capture').onclick=()=>{if(live&&video.videoWidth){fileVersion++;setPhoto(video,video.videoWidth,video.videoHeight);}};
+get('stop').onclick=()=>{stopCamera();status('Kamera dimatikan.');};
+let fileVersion=0;
+get('file').onchange=()=>{
+  const file=get('file').files[0];if(!file)return;
+  const token=++fileVersion;
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);if(token===fileVersion)setPhoto(img,img.naturalWidth,img.naturalHeight);};
+  img.onerror=()=>{URL.revokeObjectURL(url);if(token===fileVersion)status('Foto tidak bisa dibuka. Coba format JPG, PNG, atau WebP.');};
+  img.src=url;
+  get('file').value='';
+};
+function updateStyle(){get('desc').textContent=styles.get(get('style').value)[2];original=false;render();refresh();}
+get('style').onchange=updateStyle;get('color').onchange=updateStyle;
+for(const id of controls)get(id).oninput=()=>{alignment++;original=false;render();refresh();};
+get('align').onclick=align;
+get('reset').onclick=()=>{resetControls();original=false;render();refresh();};
+get('before').onclick=()=>{original=!original;render();refresh();};
+get('save').onclick=()=>{
+  if(!anchor)return;
+  render(true);
+  canvas.toBlob(blob=>{
+    if(!blob){status('Hasil tidak dapat diunduh.');return;}
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='heppi-'+get('style').value+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },'image/png');
+  render();
+};
+window.addEventListener('pagehide',()=>{imageVersion++;fileVersion++;stopCamera();});
+updateStyle();
+</script>
+</body>
+</html>
